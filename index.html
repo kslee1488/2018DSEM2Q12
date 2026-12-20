@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Vector Geometry Interactive Solution — Q12</title>
+
+    <!-- Tailwind CSS for clean, responsive UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter for English & Noto Sans TC for Traditional Chinese -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- KaTeX for crisp, fast LaTeX mathematical rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Three.js for interactive 3D mathematical visualization -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* Typography & Smooth Scrolling */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        /* Prevent browser touch-scrolling while dragging the 3D canvas */
+        #canvas-container canvas {
+            touch-action: none;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Floating 3D-to-2D projected labels inside the viewport */
+        .scene-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            user-select: none;
+            transition: opacity 0.25s ease;
+            white-space: nowrap;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+            z-index: 10;
+        }
+
+        /* Ensure KaTeX display math scrolls gracefully on narrow mobile screens */
+        .katex-display {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.35rem 0;
+            margin: 0.5rem 0 !important;
+        }
+
+        /* Subtle custom scrollbar for solution panel */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Custom Range Slider Styling */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(99, 102, 241, 0.5);
+            cursor: pointer;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(99, 102, 241, 0.5);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- ==================== TOP NAVIGATION BAR ==================== -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand / Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+                    <!-- 3D Cube SVG Icon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="header-title" class="text-base sm:text-lg font-bold text-slate-900 leading-tight"></h1>
+                    <p id="header-subtitle" class="text-xs text-slate-500 font-medium"></p>
+                </div>
+            </div>
+
+            <!-- Action Controls: Language Toggle -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="lang-toggle-btn"
+                    type="button"
+                    class="group relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold shadow-sm transition-all duration-200 active:scale-95 cursor-pointer">
+                    <svg class="w-4 h-4 text-indigo-300 group-hover:text-white transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 21l5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 016-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 01-3.827-5.802"/>
+                    </svg>
+                    <span id="lang-btn-label">繁體中文</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN TWO-COLUMN CONTENT ==================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ==================== LEFT COLUMN: INTERACTIVE 3D STAGE ==================== -->
+            <section class="lg:col-span-6 lg:sticky lg:top-20 flex flex-col gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-lg shadow-slate-200/50 overflow-hidden">
+                    <!-- Stage Top Bar -->
+                    <div class="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="stage-badge" class="text-xs sm:text-sm font-semibold tracking-wide text-slate-100"></span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btn-replay" type="button"
+                                class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/>
+                                </svg>
+                                <span id="replay-label"></span>
+                            </button>
+                            <button id="btn-tour" type="button"
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition active:scale-95 cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.91 11.672a.375.375 0 010 .656l-5.603 3.113a.375.375 0 01-.557-.328V8.887c0-.286.307-.466.557-.327l5.603 3.112z"/>
+                                </svg>
+                                <span id="tour-label"></span>
+                            </button>
+                            <button id="btn-autorotate" type="button"
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition active:scale-95 cursor-pointer"
+                                title="Toggle Orbit">
+                                <span id="autorotate-label"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3D Viewport Container -->
+                    <div id="canvas-container" class="relative w-full h-[360px] sm:h-[430px] bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950 overflow-hidden select-none">
+                        <!-- Projected HTML/LaTeX labels injected here dynamically -->
+                        <div id="labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+                        <!-- Step Visual Caption Overlay (Bottom-Left) -->
+                        <div id="scene-hud" class="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-md bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 pointer-events-none shadow-lg">
+                            <div id="hud-title" class="font-bold text-indigo-300 mb-0.5"></div>
+                            <div id="hud-desc" class="leading-relaxed text-slate-200"></div>
+                        </div>
+
+                        <!-- Drag / Zoom Hint (Top-Right) -->
+                        <div id="controls-hint" class="absolute top-3 right-3 bg-slate-900/70 backdrop-blur-sm border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 pointer-events-none"></div>
+                    </div>
+
+                    <!-- Step Selector Tabs -->
+                    <div class="p-3 bg-slate-50 border-t border-slate-200">
+                        <div id="step-tabs-label" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2 px-1"></div>
+                        <div id="step-buttons" class="grid grid-cols-4 sm:grid-cols-7 gap-1.5"></div>
+                    </div>
+
+                    <!-- Interactive Parameter Explorer for Part (b)(i) (sliding point P on BC) -->
+                    <div id="interactive-f-panel" class="hidden px-4 py-3 bg-indigo-50/80 border-t border-indigo-200/80">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <span id="slider-title" class="text-xs font-bold text-indigo-900"></span>
+                            <button id="btn-snap-f" type="button"
+                                class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition active:scale-95 cursor-pointer">
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-mono font-bold text-slate-600">B (t=0)</span>
+                            <input id="f-slider" type="range" min="0" max="1" step="0.01" value="0.25"
+                                class="w-full h-2 bg-indigo-200 rounded-lg appearance-none cursor-pointer">
+                            <span class="text-xs font-mono font-bold text-slate-600">C (t=1)</span>
+                        </div>
+                        <div id="slider-readout" class="mt-2 text-xs text-slate-700 bg-white/90 rounded-lg px-3 py-2 border border-indigo-100 flex flex-wrap items-center justify-between gap-2"></div>
+                    </div>
+
+                    <!-- Camera Angle Presets & Color Legend -->
+                    <div class="px-4 py-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span id="camera-label" class="text-xs font-semibold text-slate-500 mr-1"></span>
+                            <button data-cam="iso" class="cam-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 transition cursor-pointer"></button>
+                            <button data-cam="hinge" class="cam-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 transition cursor-pointer"></button>
+                            <button data-cam="top" class="cam-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 transition cursor-pointer"></button>
+                        </div>
+                        <div id="legend-bar" class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== RIGHT COLUMN: QUESTION & STEP-BY-STEP SOLUTIONS ==================== -->
+            <section class="lg:col-span-6 flex flex-col gap-5">
+
+                <!-- Question Card -->
+                <article class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between">
+                        <h2 id="question-header" class="font-bold text-sm sm:text-base tracking-wide"></h2>
+                        <span id="total-marks-badge" class="text-xs font-semibold bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full"></span>
+                    </div>
+                    <div id="question-body" class="p-5 text-sm sm:text-[15px] leading-relaxed text-slate-700 space-y-3"></div>
+                </article>
+
+                <!-- Step-by-Step Solutions Header -->
+                <div class="flex items-center justify-between px-1">
+                    <h2 id="solutions-section-title" class="text-base sm:text-lg font-extrabold text-slate-900"></h2>
+                    <span id="sync-hint" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100"></span>
+                </div>
+
+                <!-- Solution Cards Container -->
+                <div id="solutions-container" class="space-y-4"></div>
+
+                <!-- Summary Verification Card -->
+                <div id="summary-card" class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-5 shadow-md border border-slate-800">
+                    <h3 id="summary-title" class="text-sm sm:text-base font-bold text-indigo-300 mb-3 flex items-center gap-2"></h3>
+                    <div id="summary-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm"></div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
+        <span id="footer-text"></span>
+    </footer>
+
+    <!-- ==================== APPLICATION LOGIC (BILINGUAL CONTENT + 3D ENGINE) ==================== -->
+    <script>
+        /* ============================================================================
+         * 1. MATHEMATICAL CONSTANTS & EXACT GEOMETRIC DATA
+         *    Standard right-handed Cartesian coordinates (x, y, z):
+         *      A = (4, -3, 1)
+         *      B = (-1, 3, -3)
+         *      C = (7, -1, 5)
+         *      D = (3, -2, -5)
+         *      E = (7/13, -34/13, -37/13)   [Projection of D on Plane Π]
+         *      F = (1, 2, -1)               [Foot of perpendicular from D to BC]
+         *    Plane Π: 8x + 2y - 7z = 19
+         * ============================================================================ */
+        const MATH_PTS = {
+            A: [4, -3, 1],
+            B: [-1, 3, -3],
+            C: [7, -1, 5],
+            D: [3, -2, -5],
+            E: [7 / 13, -34 / 13, -37 / 13],
+            F: [1, 2, -1]
+        };
+
+        /**
+         * Convert standard right-handed math coordinates (x, y, z) [z-up]
+         * to Three.js right-handed coordinates (X, Y, Z) [Y-up]:
+         *   X = x,  Y = z,  Z = -y
+         * Determinant = +1, so cross products and angles are 100% preserved!
+         */
+        function toThree(v) {
+            return new THREE.Vector3(v[0], v[2], -v[1]);
+        }
+
+        // Exact Three.js Vector3 positions for every key point
+        const P3 = {
+            A: toThree(MATH_PTS.A),
+            B: toThree(MATH_PTS.B),
+            C: toThree(MATH_PTS.C),
+            D: toThree(MATH_PTS.D),
+            E: toThree(MATH_PTS.E),
+            F: toThree(MATH_PTS.F)
+        };
+
+        // Visual scene centroid (lies cleanly inside the geometry)
+        const SCENE_CENTER = new THREE.Vector3()
+            .add(P3.A).add(P3.B).add(P3.C).add(P3.D).add(P3.E)
+            .multiplyScalar(1 / 5);
+
+        /* ============================================================================
+         * 2. BILINGUAL CONTENT DICTIONARY (ENGLISH & TRADITIONAL CHINESE)
+         *    Every mathematical expression uses LaTeX delimiters ($...$ / $$...$$).
+         * ============================================================================ */
+        const I18N = {
+            en: {
+                langBtn: "繁體中文",
+                headerTitle: "3D Vector Geometry — Interactive Solution",
+                headerSubtitle: "Question 12 • Step-by-Step LaTeX & Synchronized 3D Animation",
+                stageBadge: "Interactive 3D Geometric Model",
+                replayLabel: "Replay",
+                tourLabel: "Auto Tour",
+                tourStopLabel: "Stop Tour",
+                autoRotateOn: "Orbit: ON",
+                autoRotateOff: "Orbit: OFF",
+                controlsHint: "Drag to rotate • Scroll/Pinch to zoom",
+                stepTabsLabel: "Select Step to Animate:",
+                cameraLabel: "Camera:",
+                camIso: "Isometric",
+                camHinge: "Along BC (Dihedral)",
+                camTop: "Top of Π",
+                sliderTitle: "Interactive Explorer: Drag point $P$ along $BC$ to find $F$",
+                snapFBtn: "Snap to $F$ ($t = \\frac{1}{4}$)",
+                questionHeader: "Question 12",
+                totalMarks: "Total: 13 marks",
+                solutionsSectionTitle: "Step-by-Step Solutions",
+                syncHint: "Click any card to animate in 3D",
+                footerText: "All mathematical expressions rendered with KaTeX • Interactive 3D geometry powered by Three.js",
+                legend: [
+                    { color: "#38bdf8", text: "Plane $\\Pi$" },
+                    { color: "#f59e0b", text: "$\\overrightarrow{AB} \\times \\overrightarrow{AC}$" },
+                    { color: "#f43f5e", text: "$\\overrightarrow{DE}$" },
+                    { color: "#10b981", text: "$\\overrightarrow{DF}$" },
+                    { color: "#a855f7", text: "$\\overrightarrow{EF}$ & $\\theta$" }
+                ],
+                questionHTML: `
+                    <p>
+                        The position vectors of the points $A$, $B$, $C$ and $D$ are
+                        $4\\mathbf{i} - 3\\mathbf{j} + \\mathbf{k}$,
+                        $-\\mathbf{i} + 3\\mathbf{j} - 3\\mathbf{k}$,
+                        $7\\mathbf{i} - \\mathbf{j} + 5\\mathbf{k}$ and
+                        $3\\mathbf{i} - 2\\mathbf{j} - 5\\mathbf{k}$ respectively.
+                        Denote the plane which contains $A$, $B$ and $C$ by $\\Pi$.
+                        Let $E$ be the projection of $D$ on $\\Pi$.
+                    </p>
+                    <div class="pl-1 space-y-2.5">
+                        <div>
+                            <div class="flex justify-between items-baseline">
+                                <span class="font-semibold text-slate-900">(a) Find</span>
+                                <span class="text-xs font-medium text-slate-400">(5 marks)</span>
+                            </div>
+                            <ul class="pl-6 mt-1 space-y-1 list-none">
+                                <li>(i) $\\overrightarrow{AB} \\times \\overrightarrow{AC}$,</li>
+                                <li>(ii) the volume of the tetrahedron $ABCD$,</li>
+                                <li>(iii) $\\overrightarrow{DE}$.</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline">
+                                <span class="font-semibold text-slate-900">(b) Let $F$ be a point lying on $BC$ such that $DF$ is perpendicular to $BC$.</span>
+                                <span class="text-xs font-medium text-slate-400">(5 marks)</span>
+                            </div>
+                            <ul class="pl-6 mt-1 space-y-1 list-none">
+                                <li>(i) Find $\\overrightarrow{DF}$.</li>
+                                <li>(ii) Is $\\overrightarrow{BC}$ perpendicular to $\\overrightarrow{EF}$? Explain your answer.</li>
+                            </ul>
+                        </div>
+                        <div class="flex justify-between items-baseline">
+                            <span><span class="font-semibold text-slate-900">(c)</span> Find the angle between $\\triangle BCD$ and $\\Pi$.</span>
+                            <span class="text-xs font-medium text-slate-400">(3 marks)</span>
+                        </div>
+                    </div>
+                `,
+                stepTabs: [
+                    { id: "overview", short: "Setup" },
+                    { id: "a1", short: "(a)(i)" },
+                    { id: "a2", short: "(a)(ii)" },
+                    { id: "a3", short: "(a)(iii)" },
+                    { id: "b1", short: "(b)(i)" },
+                    { id: "b2", short: "(b)(ii)" },
+                    { id: "c", short: "(c)" }
+                ],
+                hud: {
+                    overview: {
+                        title: "Geometric Setup",
+                        desc: "Points $A, B, C$ define plane $\\Pi$, with point $D$ located off the plane."
+                    },
+                    a1: {
+                        title: "(a)(i) Cross Product $\\overrightarrow{AB} \\times \\overrightarrow{AC}$",
+                        desc: "$\\overrightarrow{AB} \\times \\overrightarrow{AC} = 32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}$ is normal to plane $\\Pi$."
+                    },
+                    a2: {
+                        title: "(a)(ii) Tetrahedron Volume $ABCD$",
+                        desc: "$V = \\frac{1}{6}|(\\overrightarrow{AB} \\times \\overrightarrow{AC}) \\cdot \\overrightarrow{AD}| = 24$ cubic units."
+                    },
+                    a3: {
+                        title: "(a)(iii) Orthogonal Projection $\\overrightarrow{DE}$",
+                        desc: "$E$ is the foot of the perpendicular from $D$ to $\\Pi$, giving $\\overrightarrow{DE} \\perp \\Pi$."
+                    },
+                    b1: {
+                        title: "(b)(i) Perpendicular $\\overrightarrow{DF}$ to $BC$",
+                        desc: "At $t = \\frac{1}{4}$, $F(1, 2, -1)$ satisfies $\\overrightarrow{DF} \\cdot \\overrightarrow{BC} = 0$ and $|\\overrightarrow{DF}| = 6$."
+                    },
+                    b2: {
+                        title: "(b)(ii) Right Triangle $\\triangle DEF$ & $\\overrightarrow{BC} \\perp \\overrightarrow{EF}$",
+                        desc: "Since $\\overrightarrow{BC} \\perp \\overrightarrow{DF}$ and $\\overrightarrow{BC} \\perp \\overrightarrow{DE}$, we have $\\overrightarrow{BC} \\perp \\overrightarrow{EF}$."
+                    },
+                    c: {
+                        title: "(c) Angle Between $\\triangle BCD$ and $\\Pi$",
+                        desc: "Looking along hinge $BC$: the dihedral angle is $\\theta = \\angle DFE \\approx 33.7^\\circ$."
+                    }
+                },
+                solutions: [
+                    {
+                        id: "a1",
+                        badge: "(a)(i)",
+                        accent: "amber",
+                        title: "Find $\\overrightarrow{AB} \\times \\overrightarrow{AC}$",
+                        body: `
+                            <p>First, find the displacement vectors $\\overrightarrow{AB}$ and $\\overrightarrow{AC}$ from the given position vectors:</p>
+                            $$\\overrightarrow{AB} = \\overrightarrow{OB} - \\overrightarrow{OA} = (-1 - 4)\\mathbf{i} + (3 - (-3))\\mathbf{j} + (-3 - 1)\\mathbf{k} = -5\\mathbf{i} + 6\\mathbf{j} - 4\\mathbf{k}$$
+                            $$\\overrightarrow{AC} = \\overrightarrow{OC} - \\overrightarrow{OA} = (7 - 4)\\mathbf{i} + (-1 - (-3))\\mathbf{j} + (5 - 1)\\mathbf{k} = 3\\mathbf{i} + 2\\mathbf{j} + 4\\mathbf{k}$$
+                            <p>Now compute the cross product using the determinant form:</p>
+                            $$\\begin{aligned}
+                            \\overrightarrow{AB} \\times \\overrightarrow{AC} &= \\begin{vmatrix} \\mathbf{i} & \\mathbf{j} & \\mathbf{k} \\\\ -5 & 6 & -4 \\\\ 3 & 2 & 4 \\end{vmatrix} \\\\
+                            &= \\big[(6)(4) - (-4)(2)\\big]\\mathbf{i} - \\big[(-5)(4) - (-4)(3)\\big]\\mathbf{j} + \\big[(-5)(2) - (6)(3)\\big]\\mathbf{k} \\\\
+                            &= (24 + 8)\\mathbf{i} - (-20 + 12)\\mathbf{j} + (-10 - 18)\\mathbf{k} \\\\
+                            &= \\mathbf{32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}}
+                            \\end{aligned}$$
+                            <div class="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs sm:text-sm">
+                                <strong>Answer:</strong> $\\overrightarrow{AB} \\times \\overrightarrow{AC} = 32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}$
+                                <span class="block text-amber-700 mt-0.5">(Note: factoring out $4$ gives a simplified normal vector $\\mathbf{n} = 8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}$ to plane $\\Pi$.)</span>
+                            </div>
+                        `
+                    },
+                    {
+                        id: "a2",
+                        badge: "(a)(ii)",
+                        accent: "sky",
+                        title: "Find the volume of the tetrahedron $ABCD$",
+                        body: `
+                            <p>Find the vector $\\overrightarrow{AD}$:</p>
+                            $$\\overrightarrow{AD} = \\overrightarrow{OD} - \\overrightarrow{OA} = (3 - 4)\\mathbf{i} + (-2 - (-3))\\mathbf{j} + (-5 - 1)\\mathbf{k} = -\\mathbf{i} + \\mathbf{j} - 6\\mathbf{k}$$
+                            <p>Using the scalar triple product formula, the volume $V$ of tetrahedron $ABCD$ is:</p>
+                            $$\\begin{aligned}
+                            V &= \\frac{1}{6} \\left| (\\overrightarrow{AB} \\times \\overrightarrow{AC}) \\cdot \\overrightarrow{AD} \\right| \\\\
+                            &= \\frac{1}{6} \\left| (32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}) \\cdot (-\\mathbf{i} + \\mathbf{j} - 6\\mathbf{k}) \\right| \\\\
+                            &= \\frac{1}{6} \\left| (32)(-1) + (8)(1) + (-28)(-6) \\right| \\\\
+                            &= \\frac{1}{6} \\left| -32 + 8 + 168 \\right| = \\frac{144}{6} = 24
+                            \\end{aligned}$$
+                            <div class="mt-2 p-3 rounded-xl bg-sky-50 border border-sky-200/80 text-sky-900 text-xs sm:text-sm">
+                                <strong>Answer:</strong> The volume of tetrahedron $ABCD$ is $24$ (cubic units).
+                            </div>
+                        `
+                    },
+                    {
+                        id: "a3",
+                        badge: "(a)(iii)",
+                        accent: "rose",
+                        title: "Find $\\overrightarrow{DE}$",
+                        body: `
+                            <p>Let $\\mathbf{n} = 8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}$ be a normal vector to plane $\\Pi$ (since $\\overrightarrow{AB} \\times \\overrightarrow{AC} = 4\\mathbf{n}$). Note that:</p>
+                            $$|\\mathbf{n}|^2 = 8^2 + 2^2 + (-7)^2 = 64 + 4 + 49 = 117$$
+                            <p>Since $E$ is the orthogonal projection of $D$ on $\\Pi$, the vector $\\overrightarrow{DE}$ is the vector projection of $\\overrightarrow{DA}$ onto $\\mathbf{n}$ (note $\\overrightarrow{DA} = -\\overrightarrow{AD} = \\mathbf{i} - \\mathbf{j} + 6\\mathbf{k}$):</p>
+                            $$\\begin{aligned}
+                            \\overrightarrow{DE} &= \\frac{\\overrightarrow{DA} \\cdot \\mathbf{n}}{|\\mathbf{n}|^2}\\,\\mathbf{n} \\\\
+                            &= \\frac{(1)(8) + (-1)(2) + (6)(-7)}{117}\\,(8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}) \\\\
+                            &= \\frac{8 - 2 - 42}{117}\\,(8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}) \\\\
+                            &= \\frac{-36}{117}\\,(8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}) = -\\frac{4}{13}(8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}) \\\\
+                            &= -\\frac{32}{13}\\mathbf{i} - \\frac{8}{13}\\mathbf{j} + \\frac{28}{13}\\mathbf{k}
+                            \\end{aligned}$$
+                            <div class="mt-2 p-3 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-900 text-xs sm:text-sm">
+                                <strong>Answer:</strong> $\\overrightarrow{DE} = -\\dfrac{32}{13}\\mathbf{i} - \\dfrac{8}{13}\\mathbf{j} + \\dfrac{28}{13}\\mathbf{k}$
+                                <span class="block text-rose-700 mt-0.5">(And its magnitude is $|\\overrightarrow{DE}| = \\dfrac{4}{13}\\sqrt{117} = \\dfrac{12}{\\sqrt{13}}$.)</span>
+                            </div>
+                        `
+                    },
+                    {
+                        id: "b1",
+                        badge: "(b)(i)",
+                        accent: "emerald",
+                        title: "Find $\\overrightarrow{DF}$",
+                        body: `
+                            <p>First, find $\\overrightarrow{BC}$ and $\\overrightarrow{DB}$:</p>
+                            $$\\overrightarrow{BC} = \\overrightarrow{OC} - \\overrightarrow{OB} = (7 - (-1))\\mathbf{i} + (-1 - 3)\\mathbf{j} + (5 - (-3))\\mathbf{k} = 8\\mathbf{i} - 4\\mathbf{j} + 8\\mathbf{k}$$
+                            $$\\overrightarrow{DB} = \\overrightarrow{OB} - \\overrightarrow{OD} = (-1 - 3)\\mathbf{i} + (3 - (-2))\\mathbf{j} + (-3 - (-5))\\mathbf{k} = -4\\mathbf{i} + 5\\mathbf{j} + 2\\mathbf{k}$$
+                            <p>Since $F$ lies on $BC$, let $\\overrightarrow{BF} = t\\overrightarrow{BC}$ for some scalar $t \\in \\mathbb{R}$. Then:</p>
+                            $$\\overrightarrow{DF} = \\overrightarrow{DB} + \\overrightarrow{BF} = (-4 + 8t)\\mathbf{i} + (5 - 4t)\\mathbf{j} + (2 + 8t)\\mathbf{k}$$
+                            <p>Since $DF \\perp BC$, we have $\\overrightarrow{DF} \\cdot \\overrightarrow{BC} = 0$. Dividing $\\overrightarrow{BC}$ by $4$, we use $\\mathbf{u} = 2\\mathbf{i} - \\mathbf{j} + 2\\mathbf{k}$:</p>
+                            $$\\begin{aligned}
+                            \\overrightarrow{DF} \\cdot (2\\mathbf{i} - \\mathbf{j} + 2\\mathbf{k}) &= 0 \\\\
+                            2(-4 + 8t) - 1(5 - 4t) + 2(2 + 8t) &= 0 \\\\
+                            -8 + 16t - 5 + 4t + 4 + 16t &= 0 \\\\
+                            36t - 9 &= 0 \\implies t = \\frac{1}{4}
+                            \\end{aligned}$$
+                            <p>Substitute $t = \\dfrac{1}{4}$ back into $\\overrightarrow{DF}$:</p>
+                            $$\\overrightarrow{DF} = (-4 + 2)\\mathbf{i} + (5 - 1)\\mathbf{j} + (2 + 2)\\mathbf{k} = -2\\mathbf{i} + 4\\mathbf{j} + 4\\mathbf{k}$$
+                            <div class="mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-900 text-xs sm:text-sm">
+                                <strong>Answer:</strong> $\\overrightarrow{DF} = -2\\mathbf{i} + 4\\mathbf{j} + 4\\mathbf{k}$
+                                <span class="block text-emerald-700 mt-0.5">(Note: $|\\overrightarrow{DF}| = \\sqrt{(-2)^2 + 4^2 + 4^2} = \\sqrt{36} = 6$, and $F$ has position vector $\\mathbf{i} + 2\\mathbf{j} - \\mathbf{k}$.)</span>
+                            </div>
+                        `
+                    },
+                    {
+                        id: "b2",
+                        badge: "(b)(ii)",
+                        accent: "purple",
+                        title: "Is $\\overrightarrow{BC}$ perpendicular to $\\overrightarrow{EF}$? Explain.",
+                        body: `
+                            <p><strong>Yes</strong>, $\\overrightarrow{BC}$ is perpendicular to $\\overrightarrow{EF}$.</p>
+                            <p><strong>Proof via Vector Algebra:</strong> Express $\\overrightarrow{EF}$ as $\\overrightarrow{EF} = \\overrightarrow{DF} - \\overrightarrow{DE}$, and take the dot product with $\\overrightarrow{BC}$:</p>
+                            $$\\overrightarrow{BC} \\cdot \\overrightarrow{EF} = \\overrightarrow{BC} \\cdot (\\overrightarrow{DF} - \\overrightarrow{DE}) = \\overrightarrow{BC} \\cdot \\overrightarrow{DF} - \\overrightarrow{BC} \\cdot \\overrightarrow{DE}$$
+                            <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
+                                <li>Since $DF \\perp BC$, we have $\\overrightarrow{BC} \\cdot \\overrightarrow{DF} = 0$.</li>
+                                <li>Since $E$ is the projection of $D$ on $\\Pi$, $\\overrightarrow{DE} \\perp \\Pi$. Because $B$ and $C$ lie on $\\Pi$, the vector $\\overrightarrow{BC}$ lies in $\\Pi$, so $\\overrightarrow{DE} \\perp \\overrightarrow{BC}$ and $\\overrightarrow{BC} \\cdot \\overrightarrow{DE} = 0$.</li>
+                            </ul>
+                            <p>Hence:</p>
+                            $$\\overrightarrow{BC} \\cdot \\overrightarrow{EF} = 0 - 0 = 0$$
+                            <p>Moreover, explicitly checking $\\overrightarrow{EF}$ confirms it is non-zero:</p>
+                            $$\\overrightarrow{EF} = \\overrightarrow{DF} - \\overrightarrow{DE} = \\frac{6}{13}\\mathbf{i} + \\frac{60}{13}\\mathbf{j} + \\frac{24}{13}\\mathbf{k} \\neq \\mathbf{0}$$
+                            <div class="mt-2 p-3 rounded-xl bg-purple-50 border border-purple-200/80 text-purple-900 text-xs sm:text-sm">
+                                <strong>Conclusion:</strong> Since $\\overrightarrow{BC} \\cdot \\overrightarrow{EF} = 0$ (with both vectors non-zero), $\\overrightarrow{BC}$ is perpendicular to $\\overrightarrow{EF}$.
+                            </div>
+                        `
+                    },
+                    {
+                        id: "c",
+                        badge: "(c)",
+                        accent: "indigo",
+                        title: "Find the angle between $\\triangle BCD$ and $\\Pi$",
+                        body: `
+                            <p>Notice that $BC$ is the line of intersection of the plane containing $\\triangle BCD$ and the plane $\\Pi$. Since:</p>
+                            <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                                <li>$DF \\perp BC$ (with $DF$ lying on $\\triangle BCD$), and</li>
+                                <li>$EF \\perp BC$ (with $EF$ lying on $\\Pi$),</li>
+                            </ul>
+                            <p>the required dihedral angle between $\\triangle BCD$ and $\\Pi$ is $\\theta = \\angle DFE$.</p>
+                            <p>Since $DE \\perp \\Pi$ and $EF$ lies on $\\Pi$, $\\triangle DEF$ is a right-angled triangle with $\\angle DEF = 90^\\circ$. Using our results from (a)(iii) and (b)(i):</p>
+                            $$|\\overrightarrow{DE}| = \\frac{4}{13}\\sqrt{8^2 + 2^2 + (-7)^2} = \\frac{4}{13}\\sqrt{117} = \\frac{12}{\\sqrt{13}}$$
+                            $$|\\overrightarrow{DF}| = \\sqrt{(-2)^2 + 4^2 + 4^2} = \\sqrt{36} = 6$$
+                            <p>In right-angled $\\triangle DEF$:</p>
+                            $$\\sin \\theta = \\frac{|\\overrightarrow{DE}|}{|\\overrightarrow{DF}|} = \\frac{12 / \\sqrt{13}}{6} = \\frac{2}{\\sqrt{13}}$$
+                            $$\\theta = \\sin^{-1}\\left(\\frac{2}{\\sqrt{13}}\\right) = \\tan^{-1}\\left(\\frac{2}{3}\\right) \\approx 33.7^\\circ \\; (\\text{or } 0.588 \\text{ rad})$$
+                            <div class="mt-2 p-3 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-900 text-xs sm:text-sm">
+                                <strong>Answer:</strong> The angle between $\\triangle BCD$ and $\\Pi$ is $\\mathbf{33.7^\\circ}$ (correct to $3$ significant figures, or $33.69^\\circ$ to $2$ d.p.).
+                            </div>
+                        `
+                    }
+                ],
+                summaryTitle: "Quick Answer Summary",
+                summaryItems: [
+                    { k: "(a)(i)", v: "$\\overrightarrow{AB} \\times \\overrightarrow{AC} = 32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}$" },
+                    { k: "(a)(ii)", v: "$\\text{Volume} = 24$" },
+                    { k: "(a)(iii)", v: "$\\overrightarrow{DE} = -\\frac{32}{13}\\mathbf{i} - \\frac{8}{13}\\mathbf{j} + \\frac{28}{13}\\mathbf{k}$" },
+                    { k: "(b)(i)", v: "$\\overrightarrow{DF} = -2\\mathbf{i} + 4\\mathbf{j} + 4\\mathbf{k}$" },
+                    { k: "(b)(ii)", v: "Yes ($\\overrightarrow{BC} \\cdot \\overrightarrow{EF} = 0$)" },
+                    { k: "(c)", v: "$\\theta = \\sin^{-1}\\!\\left(\\frac{2}{\\sqrt{13}}\\right) \\approx 33.7^\\circ$" }
+                ]
+            },
+
+            zh: {
+                langBtn: "English",
+                headerTitle: "3D 向量幾何互動詳解",
+                headerSubtitle: "第 12 題 • LaTeX 清晰步驟與同步 3D 互動動畫",
+                stageBadge: "互動 3D 空間幾何模型",
+                replayLabel: "重播動畫",
+                tourLabel: "自動導覽",
+                tourStopLabel: "停止導覽",
+                autoRotateOn: "自動旋轉：開",
+                autoRotateOff: "自動旋轉：關",
+                controlsHint: "拖曳旋轉視角 • 滾輪 / 雙指縮放",
+                stepTabsLabel: "選擇步驟以播放 3D 動畫：",
+                cameraLabel: "視角切換：",
+                camIso: "立體等角",
+                camHinge: "沿 BC 看交角",
+                camTop: "俯視平面 Π",
+                sliderTitle: "互動探索：沿 $BC$ 拖曳點 $P$ 尋找垂足 $F$",
+                snapFBtn: "鎖定至 $F$ ($t = \\frac{1}{4}$)",
+                questionHeader: "第 12 題",
+                totalMarks: "總分：13 分",
+                solutionsSectionTitle: "分步詳細解答",
+                syncHint: "點擊各步驟卡片以同步 3D 動畫",
+                footerText: "所有數學公式由 KaTeX 渲染 • 3D 互動幾何由 Three.js 驅動",
+                legend: [
+                    { color: "#38bdf8", text: "平面 $\\Pi$" },
+                    { color: "#f59e0b", text: "$\\overrightarrow{AB} \\times \\overrightarrow{AC}$" },
+                    { color: "#f43f5e", text: "$\\overrightarrow{DE}$" },
+                    { color: "#10b981", text: "$\\overrightarrow{DF}$" },
+                    { color: "#a855f7", text: "$\\overrightarrow{EF}$ 與 $\\theta$" }
+                ],
+                questionHTML: `
+                    <p>
+                        點 $A$、$B$、$C$ 及 $D$ 的位置向量分別為
+                        $4\\mathbf{i} - 3\\mathbf{j} + \\mathbf{k}$、
+                        $-\\mathbf{i} + 3\\mathbf{j} - 3\\mathbf{k}$、
+                        $7\\mathbf{i} - \\mathbf{j} + 5\\mathbf{k}$ 及
+                        $3\\mathbf{i} - 2\\mathbf{j} - 5\\mathbf{k}$。
+                        記包含 $A$、$B$ 及 $C$ 的平面為 $\\Pi$。
+                        設 $E$ 為 $D$ 在 $\\Pi$ 上的投影。
+                    </p>
+                    <div class="pl-1 space-y-2.5">
+                        <div>
+                            <div class="flex justify-between items-baseline">
+                                <span class="font-semibold text-slate-900">(a) 求</span>
+                                <span class="text-xs font-medium text-slate-400">(5 分)</span>
+                            </div>
+                            <ul class="pl-6 mt-1 space-y-1 list-none">
+                                <li>(i) $\\overrightarrow{AB} \\times \\overrightarrow{AC}$，</li>
+                                <li>(ii) 四面體 $ABCD$ 的體積，</li>
+                                <li>(iii) $\\overrightarrow{DE}$。</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline">
+                                <span class="font-semibold text-slate-900">(b) 設 $F$ 為 $BC$ 上的一點使得 $DF$ 垂直於 $BC$。</span>
+                                <span class="text-xs font-medium text-slate-400">(5 分)</span>
+                            </div>
+                            <ul class="pl-6 mt-1 space-y-1 list-none">
+                                <li>(i) 求 $\\overrightarrow{DF}$。</li>
+                                <li>(ii) $\\overrightarrow{BC}$ 是否垂直於 $\\overrightarrow{EF}$？試解釋你的答案。</li>
+                            </ul>
+                        </div>
+                        <div class="flex justify-between items-baseline">
+                            <span><span class="font-semibold text-slate-900">(c)</span> 求 $\\triangle BCD$ 與 $\\Pi$ 之間的交角。</span>
+                            <span class="text-xs font-medium text-slate-400">(3 分)</span>
+                        </div>
+                    </div>
+                `,
+                stepTabs: [
+                    { id: "overview", short: "題目設定" },
+                    { id: "a1", short: "(a)(i)" },
+                    { id: "a2", short: "(a)(ii)" },
+                    { id: "a3", short: "(a)(iii)" },
+                    { id: "b1", short: "(b)(i)" },
+                    { id: "b2", short: "(b)(ii)" },
+                    { id: "c", short: "(c)" }
+                ],
+                hud: {
+                    overview: {
+                        title: "空間幾何設定",
+                        desc: "點 $A, B, C$ 決定平面 $\\Pi$，而點 $D$ 位於平面 $\\Pi$ 之外。"
+                    },
+                    a1: {
+                        title: "(a)(i) 向量積 $\\overrightarrow{AB} \\times \\overrightarrow{AC}$",
+                        desc: "$\\overrightarrow{AB} \\times \\overrightarrow{AC} = 32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}$ 垂直於平面 $\\Pi$。"
+                    },
+                    a2: {
+                        title: "(a)(ii) 四面體 $ABCD$ 的體積",
+                        desc: "$V = \\frac{1}{6}|(\\overrightarrow{AB} \\times \\overrightarrow{AC}) \\cdot \\overrightarrow{AD}| = 24$ 立方單位。"
+                    },
+                    a3: {
+                        title: "(a)(iii) 正交投影 $\\overrightarrow{DE}$",
+                        desc: "$E$ 為 $D$ 在平面 $\\Pi$ 上的垂足，故 $\\overrightarrow{DE} \\perp \\Pi$。"
+                    },
+                    b1: {
+                        title: "(b)(i) 垂直於 $BC$ 的向量 $\\overrightarrow{DF}$",
+                        desc: "當 $t = \\frac{1}{4}$ 時，$F(1, 2, -1)$ 滿足 $\\overrightarrow{DF} \\cdot \\overrightarrow{BC} = 0$，且 $|\\overrightarrow{DF}| = 6$。"
+                    },
+                    b2: {
+                        title: "(b)(ii) 直角三角形 $\\triangle DEF$ 與 $\\overrightarrow{BC} \\perp \\overrightarrow{EF}$",
+                        desc: "由於 $\\overrightarrow{BC} \\perp \\overrightarrow{DF}$ 且 $\\overrightarrow{BC} \\perp \\overrightarrow{DE}$，故 $\\overrightarrow{BC} \\perp \\overrightarrow{EF}$。"
+                    },
+                    c: {
+                        title: "(c) $\\triangle BCD$ 與平面 $\\Pi$ 的交角",
+                        desc: "沿交線 $BC$ 方向觀察：兩平面的交角即為 $\\theta = \\angle DFE \\approx 33.7^\\circ$。"
+                    }
+                },
+                solutions: [
+                    {
+                        id: "a1",
+                        badge: "(a)(i)",
+                        accent: "amber",
+                        title: "求 $\\overrightarrow{AB} \\times \\overrightarrow{AC}$",
+                        body: `
+                            <p>首先，由各點的位置向量求 $\\overrightarrow{AB}$ 及 $\\overrightarrow{AC}$：</p>
+                            $$\\overrightarrow{AB} = \\overrightarrow{OB} - \\overrightarrow{OA} = (-1 - 4)\\mathbf{i} + (3 - (-3))\\mathbf{j} + (-3 - 1)\\mathbf{k} = -5\\mathbf{i} + 6\\mathbf{j} - 4\\mathbf{k}$$
+                            $$\\overrightarrow{AC} = \\overrightarrow{OC} - \\overrightarrow{OA} = (7 - 4)\\mathbf{i} + (-1 - (-3))\\mathbf{j} + (5 - 1)\\mathbf{k} = 3\\mathbf{i} + 2\\mathbf{j} + 4\\mathbf{k}$$
+                            <p>利用行列式計算向量積：</p>
+                            $$\\begin{aligned}
+                            \\overrightarrow{AB} \\times \\overrightarrow{AC} &= \\begin{vmatrix} \\mathbf{i} & \\mathbf{j} & \\mathbf{k} \\\\ -5 & 6 & -4 \\\\ 3 & 2 & 4 \\end{vmatrix} \\\\
+                            &= \\big[(6)(4) - (-4)(2)\\big]\\mathbf{i} - \\big[(-5)(4) - (-4)(3)\\big]\\mathbf{j} + \\big[(-5)(2) - (6)(3)\\big]\\mathbf{k} \\\\
+                            &= (24 + 8)\\mathbf{i} - (-20 + 12)\\mathbf{j} + (-10 - 18)\\mathbf{k} \\\\
+                            &= \\mathbf{32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}}
+                            \\end{aligned}$$
+                            <div class="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs sm:text-sm">
+                                <strong>答案：</strong> $\\overrightarrow{AB} \\times \\overrightarrow{AC} = 32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}$
+                                <span class="block text-amber-700 mt-0.5">（註：提取公因數 $4$ 可得平面 $\\Pi$ 的簡化法向量 $\\mathbf{n} = 8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}$。）</span>
+                            </div>
+                        `
+                    },
+                    {
+                        id: "a2",
+                        badge: "(a)(ii)",
+                        accent: "sky",
+                        title: "求四面體 $ABCD$ 的體積",
+                        body: `
+                            <p>先求向量 $\\overrightarrow{AD}$：</p>
+                            $$\\overrightarrow{AD} = \\overrightarrow{OD} - \\overrightarrow{OA} = (3 - 4)\\mathbf{i} + (-2 - (-3))\\mathbf{j} + (-5 - 1)\\mathbf{k} = -\\mathbf{i} + \\mathbf{j} - 6\\mathbf{k}$$
+                            <p>利用純量三重積公式，四面體 $ABCD$ 的體積 $V$ 為：</p>
+                            $$\\begin{aligned}
+                            V &= \\frac{1}{6} \\left| (\\overrightarrow{AB} \\times \\overrightarrow{AC}) \\cdot \\overrightarrow{AD} \\right| \\\\
+                            &= \\frac{1}{6} \\left| (32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}) \\cdot (-\\mathbf{i} + \\mathbf{j} - 6\\mathbf{k}) \\right| \\\\
+                            &= \\frac{1}{6} \\left| (32)(-1) + (8)(1) + (-28)(-6) \\right| \\\\
+                            &= \\frac{1}{6} \\left| -32 + 8 + 168 \\right| = \\frac{144}{6} = 24
+                            \\end{aligned}$$
+                            <div class="mt-2 p-3 rounded-xl bg-sky-50 border border-sky-200/80 text-sky-900 text-xs sm:text-sm">
+                                <strong>答案：</strong> 四面體 $ABCD$ 的體積為 $24$（立方單位）。
+                            </div>
+                        `
+                    },
+                    {
+                        id: "a3",
+                        badge: "(a)(iii)",
+                        accent: "rose",
+                        title: "求 $\\overrightarrow{DE}$",
+                        body: `
+                            <p>設 $\\mathbf{n} = 8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}$ 為平面 $\\Pi$ 的法向量（因 $\\overrightarrow{AB} \\times \\overrightarrow{AC} = 4\\mathbf{n}$），其模的平方為：</p>
+                            $$|\\mathbf{n}|^2 = 8^2 + 2^2 + (-7)^2 = 64 + 4 + 49 = 117$$
+                            <p>由於 $E$ 是 $D$ 在平面 $\\Pi$ 上的投影，故 $\\overrightarrow{DE}$ 即為 $\\overrightarrow{DA}$ 在法向量 $\\mathbf{n}$ 上的向量投影（其中 $\\overrightarrow{DA} = -\\overrightarrow{AD} = \\mathbf{i} - \\mathbf{j} + 6\\mathbf{k}$）：</p>
+                            $$\\begin{aligned}
+                            \\overrightarrow{DE} &= \\frac{\\overrightarrow{DA} \\cdot \\mathbf{n}}{|\\mathbf{n}|^2}\\,\\mathbf{n} \\\\
+                            &= \\frac{(1)(8) + (-1)(2) + (6)(-7)}{117}\\,(8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}) \\\\
+                            &= \\frac{8 - 2 - 42}{117}\\,(8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}) \\\\
+                            &= \\frac{-36}{117}\\,(8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}) = -\\frac{4}{13}(8\\mathbf{i} + 2\\mathbf{j} - 7\\mathbf{k}) \\\\
+                            &= -\\frac{32}{13}\\mathbf{i} - \\frac{8}{13}\\mathbf{j} + \\frac{28}{13}\\mathbf{k}
+                            \\end{aligned}$$
+                            <div class="mt-2 p-3 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-900 text-xs sm:text-sm">
+                                <strong>答案：</strong> $\\overrightarrow{DE} = -\\dfrac{32}{13}\\mathbf{i} - \\dfrac{8}{13}\\mathbf{j} + \\dfrac{28}{13}\\mathbf{k}$
+                                <span class="block text-rose-700 mt-0.5">（其長度為 $|\\overrightarrow{DE}| = \\dfrac{4}{13}\\sqrt{117} = \\dfrac{12}{\\sqrt{13}}$。）</span>
+                            </div>
+                        `
+                    },
+                    {
+                        id: "b1",
+                        badge: "(b)(i)",
+                        accent: "emerald",
+                        title: "求 $\\overrightarrow{DF}$",
+                        body: `
+                            <p>先求向量 $\\overrightarrow{BC}$ 及 $\\overrightarrow{DB}$：</p>
+                            $$\\overrightarrow{BC} = \\overrightarrow{OC} - \\overrightarrow{OB} = (7 - (-1))\\mathbf{i} + (-1 - 3)\\mathbf{j} + (5 - (-3))\\mathbf{k} = 8\\mathbf{i} - 4\\mathbf{j} + 8\\mathbf{k}$$
+                            $$\\overrightarrow{DB} = \\overrightarrow{OB} - \\overrightarrow{OD} = (-1 - 3)\\mathbf{i} + (3 - (-2))\\mathbf{j} + (-3 - (-5))\\mathbf{k} = -4\\mathbf{i} + 5\\mathbf{j} + 2\\mathbf{k}$$
+                            <p>因為 $F$ 位於 $BC$ 上，設 $\\overrightarrow{BF} = t\\overrightarrow{BC}$（其中 $t \\in \\mathbb{R}$），則：</p>
+                            $$\\overrightarrow{DF} = \\overrightarrow{DB} + \\overrightarrow{BF} = (-4 + 8t)\\mathbf{i} + (5 - 4t)\\mathbf{j} + (2 + 8t)\\mathbf{k}$$
+                            <p>因為 $DF \\perp BC$，故 $\\overrightarrow{DF} \\cdot \\overrightarrow{BC} = 0$。將 $\\overrightarrow{BC}$ 除以 $4$，改用方向向量 $\\mathbf{u} = 2\\mathbf{i} - \\mathbf{j} + 2\\mathbf{k}$ 計算：</p>
+                            $$\\begin{aligned}
+                            \\overrightarrow{DF} \\cdot (2\\mathbf{i} - \\mathbf{j} + 2\\mathbf{k}) &= 0 \\\\
+                            2(-4 + 8t) - 1(5 - 4t) + 2(2 + 8t) &= 0 \\\\
+                            -8 + 16t - 5 + 4t + 4 + 16t &= 0 \\\\
+                            36t - 9 &= 0 \\implies t = \\frac{1}{4}
+                            \\end{aligned}$$
+                            <p>將 $t = \\dfrac{1}{4}$ 代回 $\\overrightarrow{DF}$：</p>
+                            $$\\overrightarrow{DF} = (-4 + 2)\\mathbf{i} + (5 - 1)\\mathbf{j} + (2 + 2)\\mathbf{k} = -2\\mathbf{i} + 4\\mathbf{j} + 4\\mathbf{k}$$
+                            <div class="mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-900 text-xs sm:text-sm">
+                                <strong>答案：</strong> $\\overrightarrow{DF} = -2\\mathbf{i} + 4\\mathbf{j} + 4\\mathbf{k}$
+                                <span class="block text-emerald-700 mt-0.5">（註：$|\\overrightarrow{DF}| = \\sqrt{(-2)^2 + 4^2 + 4^2} = \\sqrt{36} = 6$，而 $F$ 的位置向量為 $\\mathbf{i} + 2\\mathbf{j} - \\mathbf{k}$。）</span>
+                            </div>
+                        `
+                    },
+                    {
+                        id: "b2",
+                        badge: "(b)(ii)",
+                        accent: "purple",
+                        title: "$\\overrightarrow{BC}$ 是否垂直於 $\\overrightarrow{EF}$？試解釋。",
+                        body: `
+                            <p><strong>是</strong>，$\\overrightarrow{BC}$ 垂直於 $\\overrightarrow{EF}$。</p>
+                            <p><strong>向量證明：</strong> 將 $\\overrightarrow{EF}$ 寫成 $\\overrightarrow{EF} = \\overrightarrow{DF} - \\overrightarrow{DE}$，再與 $\\overrightarrow{BC}$ 取數量積：</p>
+                            $$\\overrightarrow{BC} \\cdot \\overrightarrow{EF} = \\overrightarrow{BC} \\cdot (\\overrightarrow{DF} - \\overrightarrow{DE}) = \\overrightarrow{BC} \\cdot \\overrightarrow{DF} - \\overrightarrow{BC} \\cdot \\overrightarrow{DE}$$
+                            <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
+                                <li>由於 $DF \\perp BC$，故 $\\overrightarrow{BC} \\cdot \\overrightarrow{DF} = 0$。</li>
+                                <li>由於 $E$ 是 $D$ 在 $\\Pi$ 上的投影，故 $\\overrightarrow{DE} \\perp \\Pi$。又因 $B$、$C$ 均位於平面 $\\Pi$ 上，$\\overrightarrow{BC}$ 屬於平面 $\\Pi$，因此 $\\overrightarrow{DE} \\perp \\overrightarrow{BC}$，即 $\\overrightarrow{BC} \\cdot \\overrightarrow{DE} = 0$。</li>
+                            </ul>
+                            <p>因此：</p>
+                            $$\\overrightarrow{BC} \\cdot \\overrightarrow{EF} = 0 - 0 = 0$$
+                            <p>此外，直接計算亦可知 $\\overrightarrow{EF}$ 為非零向量：</p>
+                            $$\\overrightarrow{EF} = \\overrightarrow{DF} - \\overrightarrow{DE} = \\frac{6}{13}\\mathbf{i} + \\frac{60}{13}\\mathbf{j} + \\frac{24}{13}\\mathbf{k} \\neq \\mathbf{0}$$
+                            <div class="mt-2 p-3 rounded-xl bg-purple-50 border border-purple-200/80 text-purple-900 text-xs sm:text-sm">
+                                <strong>結論：</strong> 由於 $\\overrightarrow{BC} \\cdot \\overrightarrow{EF} = 0$（且兩者均非零向量），故 $\\overrightarrow{BC}$ 垂直於 $\\overrightarrow{EF}$。
+                            </div>
+                        `
+                    },
+                    {
+                        id: "c",
+                        badge: "(c)",
+                        accent: "indigo",
+                        title: "求 $\\triangle BCD$ 與 $\\Pi$ 之間的交角",
+                        body: `
+                            <p>$BC$ 是包含 $\\triangle BCD$ 的平面與平面 $\\Pi$ 的交線。由前述結果可知：</p>
+                            <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                                <li>$DF \\perp BC$（且 $DF$ 位於 $\\triangle BCD$ 上），及</li>
+                                <li>$EF \\perp BC$（且 $EF$ 位於平面 $\\Pi$ 上），</li>
+                            </ul>
+                            <p>因此 $\\triangle BCD$ 與 $\\Pi$ 之間的交角即為 $\\theta = \\angle DFE$。</p>
+                            <p>由於 $DE \\perp \\Pi$ 且 $EF$ 在平面 $\\Pi$ 上，故 $\\triangle DEF$ 為直角三角形（$\\angle DEF = 90^\\circ$）。由 (a)(iii) 及 (b)(i) 可得：</p>
+                            $$|\\overrightarrow{DE}| = \\frac{4}{13}\\sqrt{8^2 + 2^2 + (-7)^2} = \\frac{4}{13}\\sqrt{117} = \\frac{12}{\\sqrt{13}}$$
+                            $$|\\overrightarrow{DF}| = \\sqrt{(-2)^2 + 4^2 + 4^2} = \\sqrt{36} = 6$$
+                            <p>在直角三角形 $\\triangle DEF$ 中：</p>
+                            $$\\sin \\theta = \\frac{|\\overrightarrow{DE}|}{|\\overrightarrow{DF}|} = \\frac{12 / \\sqrt{13}}{6} = \\frac{2}{\\sqrt{13}}$$
+                            $$\\theta = \\sin^{-1}\\left(\\frac{2}{\\sqrt{13}}\\right) = \\tan^{-1}\\left(\\frac{2}{3}\\right) \\approx 33.7^\\circ \\; (\\text{或 } 0.588 \\text{ 弧度})$$
+                            <div class="mt-2 p-3 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-900 text-xs sm:text-sm">
+                                <strong>答案：</strong> $\\triangle BCD$ 與 $\\Pi$ 之間的交角為 $\\mathbf{33.7^\\circ}$（準確至 $3$ 位有效數字，或 $33.69^\\circ$）。
+                            </div>
+                        `
+                    }
+                ],
+                summaryTitle: "各題答案總覽",
+                summaryItems: [
+                    { k: "(a)(i)", v: "$\\overrightarrow{AB} \\times \\overrightarrow{AC} = 32\\mathbf{i} + 8\\mathbf{j} - 28\\mathbf{k}$" },
+                    { k: "(a)(ii)", v: "$\\text{體積} = 24$" },
+                    { k: "(a)(iii)", v: "$\\overrightarrow{DE} = -\\frac{32}{13}\\mathbf{i} - \\frac{8}{13}\\mathbf{j} + \\frac{28}{13}\\mathbf{k}$" },
+                    { k: "(b)(i)", v: "$\\overrightarrow{DF} = -2\\mathbf{i} + 4\\mathbf{j} + 4\\mathbf{k}$" },
+                    { k: "(b)(ii)", v: "是（$\\overrightarrow{BC} \\cdot \\overrightarrow{EF} = 0$）" },
+                    { k: "(c)", v: "$\\theta = \\sin^{-1}\\!\\left(\\frac{2}{\\sqrt{13}}\\right) \\approx 33.7^\\circ$" }
+                ]
+            }
+        };
+
+        /* ============================================================================
+         * 3. GLOBAL APPLICATION STATE
+         * ============================================================================ */
+        const state = {
+            lang: "en",
+            step: "overview",
+            animProgress: 0,
+            animating: true,
+            autoRotate: false,
+            tourActive: false,
+            tourTimer: null,
+            sliderT: 0.25
+        };
+
+        /* ============================================================================
+         * 4. KATEX SAFE RENDERING UTILITY
+         * ============================================================================ */
+        function renderMath(el = document.body) {
+            try {
+                if (typeof renderMathInElement === "function") {
+                    renderMathInElement(el, {
+                        delimiters: [
+                            { left: "$$", right: "$$", display: true },
+                            { left: "$", right: "$", display: false }
+                        ],
+                        throwOnError: false
+                    });
+                }
+            } catch (err) {
+                console.warn("KaTeX render warning:", err);
+            }
+        }
+
+        function renderInlineKaTeX(tex) {
+            try {
+                if (typeof katex !== "undefined") {
+                    return katex.renderToString(tex, { throwOnError: false, displayMode: false });
+                }
+            } catch (err) {
+                console.warn("KaTeX inline error:", err);
+            }
+            return tex;
+        }
+
+        /* ============================================================================
+         * 5. THREE.JS 3D SCENE ARCHITECTURE & CUSTOM GEOMETRY HELPERS
+         * ============================================================================ */
+        let scene, camera, renderer;
+        let sceneGroups = {};
+        let sceneLabels = [];
+
+        // Spherical orbit camera controller (smooth damped mouse + touch controls)
+        const orbit = {
+            radius: 17.5,
+            theta: 0.85,      // azimuthal angle
+            phi: 1.15,        // polar angle
+            target: SCENE_CENTER.clone(),
+            desiredRadius: 17.5,
+            desiredTheta: 0.85,
+            desiredPhi: 1.15,
+            desiredTarget: SCENE_CENTER.clone(),
+            isDragging: false,
+            prevX: 0,
+            prevY: 0,
+            pinchDist: 0
+        };
+
+        /**
+         * Convert a desired camera world position + lookAt target into spherical orbit targets
+         * so camera transitions glide seamlessly into manual orbit controls.
+         */
+        function setCameraTarget(worldPos, lookTarget) {
+            const offset = worldPos.clone().sub(lookTarget);
+            const r = offset.length();
+            const phi = Math.acos(THREE.MathUtils.clamp(offset.y / r, -0.98, 0.98));
+            const theta = Math.atan2(offset.x, offset.z);
+
+            orbit.desiredTarget.copy(lookTarget);
+            orbit.desiredRadius = r;
+            orbit.desiredPhi = phi;
+
+            // Choose shortest angular path for theta
+            let delta = theta - orbit.theta;
+            while (delta > Math.PI) delta -= 2 * Math.PI;
+            while (delta < -Math.PI) delta += 2 * Math.PI;
+            orbit.desiredTheta = orbit.theta + delta;
+        }
+
+        /**
+         * Create a smooth 3D arrow (cylinder shaft + cone tip) from start to end.
+         * Supports progressive animation via `arrow.setProgress(t)`.
+         */
+        function createAnimatedArrow(start, end, color, radius = 0.075, headLen = 0.55, headRad = 0.22) {
+            const group = new THREE.Group();
+            const dir = new THREE.Vector3().subVectors(end, start);
+            const fullLen = dir.length();
+            const unitDir = dir.clone().normalize();
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: color,
+                emissive: color,
+                emissiveIntensity: 0.28,
+                roughness: 0.3,
+                metalness: 0.2
+            });
+
+            const shaftGeo = new THREE.CylinderGeometry(radius, radius, 1, 16);
+            shaftGeo.translate(0, 0.5, 0); // pivot at base
+            const shaft = new THREE.Mesh(shaftGeo, mat);
+
+            const headGeo = new THREE.ConeGeometry(headRad, headLen, 20);
+            headGeo.translate(0, headLen / 2, 0);
+            const head = new THREE.Mesh(headGeo, mat);
+
+            group.add(shaft);
+            group.add(head);
+
+            // Align local +Y with unitDir
+            const up = new THREE.Vector3(0, 1, 0);
+            const quat = new THREE.Quaternion().setFromUnitVectors(up, unitDir);
+            group.position.copy(start);
+            group.quaternion.copy(quat);
+
+            group.setProgress = function (p) {
+                const clamped = THREE.MathUtils.clamp(p, 0.0001, 1);
+                const curLen = fullLen * clamped;
+                const actualHead = Math.min(headLen, curLen * 0.45);
+                const shaftLen = Math.max(0.001, curLen - actualHead);
+                shaft.scale.set(1, shaftLen, 1);
+                head.position.set(0, shaftLen, 0);
+                head.scale.set(actualHead / headLen, actualHead / headLen, actualHead / headLen);
+                group.visible = p > 0.01;
+            };
+
+            group.updateEndpoints = function (newStart, newEnd) {
+                const d = new THREE.Vector3().subVectors(newEnd, newStart);
+                const len = Math.max(0.001, d.length());
+                const u = d.clone().normalize();
+                group.position.copy(newStart);
+                group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), u);
+                const actualHead = Math.min(headLen, len * 0.45);
+                const shaftLen = Math.max(0.001, len - actualHead);
+                shaft.scale.set(1, shaftLen, 1);
+                head.position.set(0, shaftLen, 0);
+                head.scale.set(actualHead / headLen, actualHead / headLen, actualHead / headLen);
+            };
+
+            group.setProgress(1);
+            return group;
+        }
+
+        /**
+         * Create a crisp 3D right-angle square indicator at `vertex` along unit directions `u` and `v`.
+         */
+        function createRightAngleMarker(vertex, uDir, vDir, size = 0.65, color = 0xfef08a) {
+            const group = new THREE.Group();
+            const u = uDir.clone().normalize().multiplyScalar(size);
+            const v = vDir.clone().normalize().multiplyScalar(size);
+
+            const p1 = vertex.clone().add(u);
+            const p2 = vertex.clone().add(u).add(v);
+            const p3 = vertex.clone().add(v);
+
+            // Outline segments
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([p1, p2, p3]);
+            const lineMat = new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.95 });
+            const line = new THREE.Line(lineGeo, lineMat);
+            group.add(line);
+
+            // Subtle translucent square fill
+            const quadGeo = new THREE.BufferGeometry();
+            const verts = new Float32Array([
+                vertex.x, vertex.y, vertex.z,
+                p1.x, p1.y, p1.z,
+                p2.x, p2.y, p2.z,
+                vertex.x, vertex.y, vertex.z,
+                p2.x, p2.y, p2.z,
+                p3.x, p3.y, p3.z
+            ]);
+            quadGeo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+            const quadMat = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.25,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            group.add(new THREE.Mesh(quadGeo, quadMat));
+
+            return group;
+        }
+
+        /**
+         * Create a glowing sphere point marker.
+         */
+        function createPointSphere(pos, color, size = 0.22) {
+            const geo = new THREE.SphereGeometry(size, 24, 24);
+            const mat = new THREE.MeshStandardMaterial({
+                color: color,
+                emissive: color,
+                emissiveIntensity: 0.45,
+                roughness: 0.2,
+                metalness: 0.1
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.copy(pos);
+            return mesh;
+        }
+
+        /**
+         * Create a shaded triangle mesh from three Vector3 vertices.
+         */
+        function createTriangleMesh(v1, v2, v3, color, opacity = 0.25) {
+            const geo = new THREE.BufferGeometry();
+            const verts = new Float32Array([
+                v1.x, v1.y, v1.z,
+                v2.x, v2.y, v2.z,
+                v3.x, v3.y, v3.z
+            ]);
+            geo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+            geo.computeVertexNormals();
+            const mat = new THREE.MeshStandardMaterial({
+                color: color,
+                transparent: true,
+                opacity: opacity,
+                side: THREE.DoubleSide,
+                roughness: 0.5,
+                depthWrite: false
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        /**
+         * Create an animated 3D angle arc sector at vertex `V`, sweeping from `dirA` to `dirB`.
+         */
+        function createAngleSector(vertex, dirA, dirB, radius = 2.0, color = 0xc084fc) {
+            const group = new THREE.Group();
+            const u = dirA.clone().normalize();
+            const vRaw = dirB.clone().normalize();
+            const totalAngle = u.angleTo(vRaw);
+
+            // Orthonormal second basis vector in the plane of u and vRaw
+            const vProj = vRaw.clone().sub(u.clone().multiplyScalar(u.dot(vRaw))).normalize();
+
+            const segments = 32;
+            const fillGeo = new THREE.BufferGeometry();
+            const fillPositions = new Float32Array(segments * 3 * 3);
+            fillGeo.setAttribute("position", new THREE.BufferAttribute(fillPositions, 3));
+            const fillMat = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.42,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const fillMesh = new THREE.Mesh(fillGeo, fillMat);
+
+            const arcGeo = new THREE.BufferGeometry();
+            const arcPositions = new Float32Array((segments + 1) * 3);
+            arcGeo.setAttribute("position", new THREE.BufferAttribute(arcPositions, 3));
+            const arcMat = new THREE.LineBasicMaterial({ color: 0xf5d0fe });
+            const arcLine = new THREE.Line(arcGeo, arcMat);
+
+            group.add(fillMesh);
+            group.add(arcLine);
+
+            // Position for angle label theta
+            const midAngle = totalAngle * 0.5;
+            group.labelPosition = vertex.clone()
+                .add(u.clone().multiplyScalar(Math.cos(midAngle) * (radius * 1.25)))
+                .add(vProj.clone().multiplyScalar(Math.sin(midAngle) * (radius * 1.25)));
+
+            group.setProgress = function (p) {
+                const curMax = totalAngle * THREE.MathUtils.clamp(p, 0.001, 1);
+                const fPos = fillGeo.attributes.position.array;
+                const aPos = arcGeo.attributes.position.array;
+
+                for (let i = 0; i <= segments; i++) {
+                    const ang = (i / segments) * curMax;
+                    const pt = vertex.clone()
+                        .add(u.clone().multiplyScalar(Math.cos(ang) * radius))
+                        .add(vProj.clone().multiplyScalar(Math.sin(ang) * radius));
+                    aPos[i * 3] = pt.x;
+                    aPos[i * 3 + 1] = pt.y;
+                    aPos[i * 3 + 2] = pt.z;
+
+                    if (i < segments) {
+                        const angNext = ((i + 1) / segments) * curMax;
+                        const ptNext = vertex.clone()
+                            .add(u.clone().multiplyScalar(Math.cos(angNext) * radius))
+                            .add(vProj.clone().multiplyScalar(Math.sin(angNext) * radius));
+                        const idx = i * 9;
+                        fPos[idx] = vertex.x; fPos[idx + 1] = vertex.y; fPos[idx + 2] = vertex.z;
+                        fPos[idx + 3] = pt.x; fPos[idx + 4] = pt.y; fPos[idx + 5] = pt.z;
+                        fPos[idx + 6] = ptNext.x; fPos[idx + 7] = ptNext.y; fPos[idx + 8] = ptNext.z;
+                    }
+                }
+                fillGeo.attributes.position.needsUpdate = true;
+                arcGeo.attributes.position.needsUpdate = true;
+                group.visible = p > 0.01;
+            };
+
+            group.setProgress(1);
+            return group;
+        }
+
+        /**
+         * Register a 2D projected HTML/LaTeX label anchored to a 3D world position.
+         */
+        function registerLabel(id, tex, worldPos, colorClass, offsetY = -16) {
+            const layer = document.getElementById("labels-layer");
+            const el = document.createElement("div");
+            el.className = `scene-label text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-md ${colorClass}`;
+            el.innerHTML = renderInlineKaTeX(tex);
+            layer.appendChild(el);
+            const item = { id, tex, el, pos: worldPos.clone(), offsetY, visible: true };
+            sceneLabels.push(item);
+            return item;
+        }
+
+        /* ============================================================================
+         * 6. INITIALIZE THREE.JS SCENE & BUILD ALL GEOMETRIC LAYERS
+         * ============================================================================ */
+        function initThreeScene() {
+            const container = document.getElementById("canvas-container");
+
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(
+                44,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                200
+            );
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.insertBefore(renderer.domElement, container.firstChild);
+
+            // Studio 3-point lighting for crisp depth perception
+            scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+            keyLight.position.set(14, 22, 16);
+            scene.add(keyLight);
+            const fillLight = new THREE.DirectionalLight(0x818cf8, 0.45);
+            fillLight.position.set(-16, -8, -14);
+            scene.add(fillLight);
+
+            // ---------------- BASE LAYER: PLANE Π, POINTS A, B, C, D & EDGES ----------------
+            const baseGroup = new THREE.Group();
+            scene.add(baseGroup);
+
+            // Compute exact orthonormal basis on Plane Π: normal = (8, 2, -7) in math coords
+            const planeNormal = toThree([8, 2, -7]).normalize();
+            const planeU = new THREE.Vector3().subVectors(P3.C, P3.B).normalize(); // along BC
+            const planeV = new THREE.Vector3().crossVectors(planeNormal, planeU).normalize();
+
+            // Center Plane Π neatly around A, B, C, E, F
+            const avgOnPlane = new THREE.Vector3()
+                .add(P3.A).add(P3.B).add(P3.C).add(P3.E)
+                .multiplyScalar(0.25);
+
+            // Translucent glass plane mesh Π
+            const planeSize = 18;
+            const planeGeo = new THREE.PlaneGeometry(planeSize, planeSize);
+            const planeMat = new THREE.MeshStandardMaterial({
+                color: 0x0ea5e9,
+                transparent: true,
+                opacity: 0.14,
+                side: THREE.DoubleSide,
+                roughness: 0.4,
+                depthWrite: false
+            });
+            const planeMesh = new THREE.Mesh(planeGeo, planeMat);
+            const basisMat = new THREE.Matrix4().makeBasis(planeU, planeV, planeNormal);
+            planeMesh.quaternion.setFromRotationMatrix(basisMat);
+            planeMesh.position.copy(avgOnPlane);
+            baseGroup.add(planeMesh);
+
+            // Subtle grid lines drawn directly on Plane Π
+            const gridLines = new THREE.Group();
+            const gridMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 });
+            const half = planeSize / 2;
+            const stepSize = 2;
+            for (let s = -half; s <= half; s += stepSize) {
+                const g1 = new THREE.BufferGeometry().setFromPoints([
+                    avgOnPlane.clone().addScaledVector(planeU, -half).addScaledVector(planeV, s),
+                    avgOnPlane.clone().addScaledVector(planeU, half).addScaledVector(planeV, s)
+                ]);
+                const g2 = new THREE.BufferGeometry().setFromPoints([
+                    avgOnPlane.clone().addScaledVector(planeU, s).addScaledVector(planeV, -half),
+                    avgOnPlane.clone().addScaledVector(planeU, s).addScaledVector(planeV, half)
+                ]);
+                gridLines.add(new THREE.Line(g1, gridMat));
+                gridLines.add(new THREE.Line(g2, gridMat));
+            }
+            baseGroup.add(gridLines);
+
+            // Base triangle △ABC highlight
+            const triABC = createTriangleMesh(P3.A, P3.B, P3.C, 0x38bdf8, 0.22);
+            baseGroup.add(triABC);
+
+            // Edges of △ABC
+            const edgeABCGeo = new THREE.BufferGeometry().setFromPoints([P3.A, P3.B, P3.C, P3.A]);
+            const edgeABC = new THREE.Line(edgeABCGeo, new THREE.LineBasicMaterial({ color: 0x7dd3fc }));
+            baseGroup.add(edgeABC);
+
+            // Wireframe edges from D to A, B, C
+            const edgeDMat = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.5 });
+            [P3.A, P3.B, P3.C].forEach(pt => {
+                const g = new THREE.BufferGeometry().setFromPoints([P3.D, pt]);
+                baseGroup.add(new THREE.Line(g, edgeDMat));
+            });
+
+            // Highlighted line BC (shared hinge edge)
+            const bcTubeGeo = new THREE.CylinderGeometry(0.055, 0.055, P3.B.distanceTo(P3.C), 12);
+            const bcTube = new THREE.Mesh(
+                bcTubeGeo,
+                new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 })
+            );
+            bcTube.position.copy(P3.B).lerp(P3.C, 0.5);
+            bcTube.quaternion.setFromUnitVectors(
+                new THREE.Vector3(0, 1, 0),
+                new THREE.Vector3().subVectors(P3.C, P3.B).normalize()
+            );
+            baseGroup.add(bcTube);
+
+            // Vertices A, B, C, D
+            baseGroup.add(createPointSphere(P3.A, 0x38bdf8, 0.22));
+            baseGroup.add(createPointSphere(P3.B, 0x38bdf8, 0.22));
+            baseGroup.add(createPointSphere(P3.C, 0x38bdf8, 0.22));
+            baseGroup.add(createPointSphere(P3.D, 0xfb7185, 0.25));
+
+            // ---------------- STEP (a)(i): CROSS PRODUCT AB × AC ----------------
+            const grpA1 = new THREE.Group();
+            const arrowAB = createAnimatedArrow(P3.A, P3.B, 0x38bdf8, 0.08, 0.55, 0.22);
+            const arrowAC = createAnimatedArrow(P3.A, P3.C, 0x60a5fa, 0.08, 0.55, 0.22);
+
+            // Cross product vector scaled neatly to length 5.5 along true direction (32, 8, -28)
+            const crossDir = toThree([32, 8, -28]).normalize();
+            const crossEnd = P3.A.clone().addScaledVector(crossDir, 5.5);
+            const arrowCross = createAnimatedArrow(P3.A, crossEnd, 0xf59e0b, 0.1, 0.65, 0.26);
+
+            // Right angle markers between cross product & AB, AC
+            const raCrossAB = createRightAngleMarker(
+                P3.A,
+                crossDir,
+                new THREE.Vector3().subVectors(P3.B, P3.A),
+                0.7,
+                0xfcd34d
+            );
+            const raCrossAC = createRightAngleMarker(
+                P3.A,
+                crossDir,
+                new THREE.Vector3().subVectors(P3.C, P3.A),
+                0.7,
+                0xfcd34d
+            );
+
+            grpA1.add(arrowAB, arrowAC, arrowCross, raCrossAB, raCrossAC);
+            scene.add(grpA1);
+
+            // ---------------- STEP (a)(ii): TETRAHEDRON VOLUME ABCD ----------------
+            const grpA2 = new THREE.Group();
+            const arrowAD = createAnimatedArrow(P3.A, P3.D, 0xf472b6, 0.08, 0.55, 0.22);
+            const tetraFaces = new THREE.Group();
+            tetraFaces.add(
+                createTriangleMesh(P3.A, P3.B, P3.D, 0x818cf8, 0.24),
+                createTriangleMesh(P3.A, P3.C, P3.D, 0x6366f1, 0.22),
+                createTriangleMesh(P3.B, P3.C, P3.D, 0xa855f7, 0.28),
+                createTriangleMesh(P3.A, P3.B, P3.C, 0x38bdf8, 0.30)
+            );
+            grpA2.add(arrowAD, tetraFaces);
+            scene.add(grpA2);
+
+            // ---------------- STEP (a)(iii): PROJECTION DE ----------------
+            const grpA3 = new THREE.Group();
+            const arrowDE = createAnimatedArrow(P3.D, P3.E, 0xf43f5e, 0.085, 0.52, 0.21);
+            const pointE = createPointSphere(P3.E, 0xf43f5e, 0.22);
+            const raAtE1 = createRightAngleMarker(
+                P3.E,
+                new THREE.Vector3().subVectors(P3.D, P3.E),
+                new THREE.Vector3().subVectors(P3.F, P3.E),
+                0.65,
+                0xfda4af
+            );
+            // Faint dashed line connecting A to E on Plane Π
+            const aeLineGeo = new THREE.BufferGeometry().setFromPoints([P3.A, P3.E]);
+            const aeLine = new THREE.Line(
+                aeLineGeo,
+                new THREE.LineDashedMaterial({ color: 0xfda4af, dashSize: 0.3, gapSize: 0.2 })
+            );
+            aeLine.computeLineDistances();
+
+            grpA3.add(arrowDE, pointE, raAtE1, aeLine);
+            scene.add(grpA3);
+
+            // ---------------- STEP (b)(i): PERPENDICULAR DF TO BC (+ INTERACTIVE P) ----------------
+            const grpB1 = new THREE.Group();
+            const arrowDF = createAnimatedArrow(P3.D, P3.F, 0x10b981, 0.085, 0.52, 0.21);
+            const pointF = createPointSphere(P3.F, 0x10b981, 0.23);
+            const raAtF_DF = createRightAngleMarker(
+                P3.F,
+                new THREE.Vector3().subVectors(P3.D, P3.F),
+                new THREE.Vector3().subVectors(P3.C, P3.F),
+                0.7,
+                0x6ee7b7
+            );
+            // Interactive sliding point P on BC (visible when user drags slider in b1)
+            const sliderPoint = createPointSphere(P3.F, 0xfacc15, 0.24);
+            const sliderArrow = createAnimatedArrow(P3.D, P3.F, 0xfacc15, 0.075, 0.5, 0.2);
+            sliderPoint.visible = false;
+            sliderArrow.visible = false;
+
+            grpB1.add(arrowDF, pointF, raAtF_DF, sliderPoint, sliderArrow);
+            scene.add(grpB1);
+
+            // ---------------- STEP (b)(ii): PERPENDICULARITY BC ⊥ EF ----------------
+            const grpB2 = new THREE.Group();
+            const arrowEF = createAnimatedArrow(P3.E, P3.F, 0xa855f7, 0.085, 0.52, 0.21);
+            const triDEF = createTriangleMesh(P3.D, P3.E, P3.F, 0xc084fc, 0.26);
+            const raAtF_EF = createRightAngleMarker(
+                P3.F,
+                new THREE.Vector3().subVectors(P3.E, P3.F),
+                new THREE.Vector3().subVectors(P3.C, P3.F),
+                0.7,
+                0xd8b4fe
+            );
+            grpB2.add(arrowEF, triDEF, raAtF_EF);
+            scene.add(grpB2);
+
+            // ---------------- STEP (c): DIHEDRAL ANGLE θ = ∠DFE ----------------
+            const grpC = new THREE.Group();
+            const triBCD = createTriangleMesh(P3.B, P3.C, P3.D, 0x10b981, 0.26);
+            const sectorTheta = createAngleSector(
+                P3.F,
+                new THREE.Vector3().subVectors(P3.E, P3.F),
+                new THREE.Vector3().subVectors(P3.D, P3.F),
+                2.3,
+                0xc084fc
+            );
+            grpC.add(triBCD, sectorTheta);
+            scene.add(grpC);
+
+            // Store group references for animation & toggling
+            sceneGroups = {
+                base: baseGroup,
+                a1: { group: grpA1, arrowAB, arrowAC, arrowCross, raCrossAB, raCrossAC },
+                a2: { group: grpA2, arrowAD, tetraFaces },
+                a3: { group: grpA3, arrowDE, pointE, raAtE1, aeLine },
+                b1: { group: grpB1, arrowDF, pointF, raAtF_DF, sliderPoint, sliderArrow },
+                b2: { group: grpB2, arrowEF, triDEF, raAtF_EF },
+                c: { group: grpC, triBCD, sectorTheta },
+                planeCenter: avgOnPlane,
+                planeNormal: planeNormal,
+                crossEnd: crossEnd
+            };
+
+            // ---------------- PROJECTED LATEX LABELS ----------------
+            registerLabel("A", "A", P3.A, "text-sky-300", -18);
+            registerLabel("B", "B", P3.B, "text-sky-300", -18);
+            registerLabel("C", "C", P3.C, "text-sky-300", -18);
+            registerLabel("D", "D", P3.D, "text-rose-300", 20);
+            registerLabel("Pi", "\\Pi", avgOnPlane.clone().addScaledVector(planeU, 6.2).addScaledVector(planeV, 6.2), "text-sky-400/90", 0);
+            registerLabel("cross", "\\overrightarrow{AB} \\times \\overrightarrow{AC}", crossEnd, "text-amber-300 bg-slate-900/75 border border-amber-400/40", -18);
+            registerLabel("E", "E", P3.E, "text-rose-300", 18);
+            registerLabel("F", "F", P3.F, "text-emerald-300", -18);
+            registerLabel("theta", "\\theta \\approx 33.7^\\circ", sectorTheta.labelPosition, "text-purple-200 bg-purple-950/85 border border-purple-400/50", 0);
+
+            // Bind mouse, wheel, and touch interactions
+            bindCanvasControls(container);
+
+            // Responsive ResizeObserver for container resizing
+            if (typeof ResizeObserver !== "undefined") {
+                const ro = new ResizeObserver(() => handleResize());
+                ro.observe(container);
+            }
+            window.addEventListener("resize", handleResize);
+        }
+
+        function handleResize() {
+            const container = document.getElementById("canvas-container");
+            if (!container || !renderer || !camera) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        /* ============================================================================
+         * 7. MOUSE & TOUCH ORBIT CONTROLS
+         * ============================================================================ */
+        function bindCanvasControls(container) {
+            // Mouse drag rotate
+            container.addEventListener("mousedown", (e) => {
+                orbit.isDragging = true;
+                orbit.prevX = e.clientX;
+                orbit.prevY = e.clientY;
+                state.autoRotate = false;
+                updateAutoRotateButton();
+            });
+
+            window.addEventListener("mousemove", (e) => {
+                if (!orbit.isDragging) return;
+                const dx = e.clientX - orbit.prevX;
+                const dy = e.clientY - orbit.prevY;
+                orbit.prevX = e.clientX;
+                orbit.prevY = e.clientY;
+                orbit.desiredTheta -= dx * 0.0085;
+                orbit.desiredPhi = THREE.MathUtils.clamp(orbit.desiredPhi - dy * 0.0085, 0.15, Math.PI - 0.15);
+            });
+
+            window.addEventListener("mouseup", () => {
+                orbit.isDragging = false;
+            });
+
+            // Scroll wheel zoom
+            container.addEventListener("wheel", (e) => {
+                e.preventDefault();
+                orbit.desiredRadius = THREE.MathUtils.clamp(orbit.desiredRadius + e.deltaY * 0.014, 7, 34);
+            }, { passive: false });
+
+            // Touch drag & two-finger pinch zoom
+            container.addEventListener("touchstart", (e) => {
+                if (e.touches.length === 1) {
+                    orbit.isDragging = true;
+                    orbit.prevX = e.touches[0].clientX;
+                    orbit.prevY = e.touches[0].clientY;
+                    state.autoRotate = false;
+                    updateAutoRotateButton();
+                } else if (e.touches.length === 2) {
+                    orbit.isDragging = false;
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    orbit.pinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
+
+            container.addEventListener("touchmove", (e) => {
+                if (e.touches.length === 1 && orbit.isDragging) {
+                    e.preventDefault();
+                    const dx = e.touches[0].clientX - orbit.prevX;
+                    const dy = e.touches[0].clientY - orbit.prevY;
+                    orbit.prevX = e.touches[0].clientX;
+                    orbit.prevY = e.touches[0].clientY;
+                    orbit.desiredTheta -= dx * 0.009;
+                    orbit.desiredPhi = THREE.MathUtils.clamp(orbit.desiredPhi - dy * 0.009, 0.15, Math.PI - 0.15);
+                } else if (e.touches.length === 2) {
+                    e.preventDefault();
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.hypot(dx, dy);
+                    const delta = orbit.pinchDist - dist;
+                    orbit.pinchDist = dist;
+                    orbit.desiredRadius = THREE.MathUtils.clamp(orbit.desiredRadius + delta * 0.04, 7, 34);
+                }
+            }, { passive: false });
+
+            container.addEventListener("touchend", () => {
+                orbit.isDragging = false;
+            });
+        }
+
+        /* ============================================================================
+         * 8. STEP VISIBILITY, CAMERA PRESETS & ANIMATION SEQUENCING
+         * ============================================================================ */
+        function setCameraPreset(preset) {
+            const bcDir = new THREE.Vector3().subVectors(P3.C, P3.B).normalize();
+            const nDir = sceneGroups.planeNormal.clone();
+
+            if (preset === "iso") {
+                setCameraTarget(SCENE_CENTER.clone().add(new THREE.Vector3(12.5, 7.5, 11.5)), SCENE_CENTER);
+            } else if (preset === "hinge") {
+                // Look directly along hinge BC towards F to clearly view dihedral angle ∠DFE!
+                const camPos = P3.F.clone()
+                    .addScaledVector(bcDir, -11.5)
+                    .addScaledVector(nDir, 1.8);
+                const lookPt = P3.F.clone().lerp(P3.E, 0.35).lerp(P3.D, 0.2);
+                setCameraTarget(camPos, lookPt);
+            } else if (preset === "top") {
+                const camPos = sceneGroups.planeCenter.clone().addScaledVector(nDir, 17.5);
+                setCameraTarget(camPos, sceneGroups.planeCenter);
+            }
+        }
+
+        function setStep(stepId, moveCamera = true) {
+            state.step = stepId;
+            state.animProgress = 0;
+            state.animating = true;
+
+            // Reset interactive slider panel visibility
+            const fPanel = document.getElementById("interactive-f-panel");
+            if (stepId === "b1") {
+                fPanel.classList.remove("hidden");
+                updateSliderF(parseFloat(document.getElementById("f-slider").value));
+            } else {
+                fPanel.classList.add("hidden");
+                if (sceneGroups.b1) {
+                    sceneGroups.b1.sliderPoint.visible = false;
+                    sceneGroups.b1.sliderArrow.visible = false;
+                }
+            }
+
+            // Smooth camera framing tailored for each step
+            if (moveCamera && sceneGroups.planeNormal) {
+                const bcDir = new THREE.Vector3().subVectors(P3.C, P3.B).normalize();
+                const nDir = sceneGroups.planeNormal.clone();
+                if (stepId === "overview") {
+                    setCameraTarget(SCENE_CENTER.clone().add(new THREE.Vector3(12.5, 7.5, 11.5)), SCENE_CENTER);
+                } else if (stepId === "a1") {
+                    setCameraTarget(P3.A.clone().add(new THREE.Vector3(11.5, 6.5, 10.5)), P3.A.clone().lerp(SCENE_CENTER, 0.45));
+                } else if (stepId === "a2") {
+                    setCameraTarget(SCENE_CENTER.clone().add(new THREE.Vector3(13.5, 5.5, 10.0)), SCENE_CENTER);
+                } else if (stepId === "a3") {
+                    const midDE = P3.D.clone().lerp(P3.E, 0.5);
+                    setCameraTarget(midDE.clone().add(new THREE.Vector3(10.5, 4.0, 9.5)), midDE);
+                } else if (stepId === "b1") {
+                    const midDF = P3.D.clone().lerp(P3.F, 0.5);
+                    setCameraTarget(midDF.clone().add(new THREE.Vector3(10.5, 5.0, 9.0)), midDF);
+                } else if (stepId === "b2") {
+                    const midDEF = P3.D.clone().add(P3.E).add(P3.F).multiplyScalar(1 / 3);
+                    setCameraTarget(midDEF.clone().add(new THREE.Vector3(9.5, 4.5, 9.5)), midDEF);
+                } else if (stepId === "c") {
+                    // Align almost straight along BC so the dihedral angle θ = ∠DFE pops out!
+                    const camPos = P3.F.clone().addScaledVector(bcDir, -11.5).addScaledVector(nDir, 1.8);
+                    const lookPt = P3.F.clone().lerp(P3.E, 0.35).lerp(P3.D, 0.2);
+                    setCameraTarget(camPos, lookPt);
+                }
+            }
+
+            updateStepUIHighlights();
+            updateHUD();
+        }
+
+        /**
+         * Update 3D scene objects based on current step and animation progress `p` in [0, 1].
+         */
+        function applyStepAnimation(p) {
+            if (!sceneGroups.a1) return;
+            const s = state.step;
+
+            // Ease-out cubic for buttery-smooth transitions
+            const ease = (t) => 1 - Math.pow(1 - THREE.MathUtils.clamp(t, 0, 1), 3);
+
+            // Visibility flags per layer
+            const showA1 = (s === "a1");
+            const showA2 = (s === "a2");
+            const showA3 = (s === "a3" || s === "b2" || s === "c");
+            const showB1 = (s === "b1" || s === "b2" || s === "c");
+            const showB2 = (s === "b2" || s === "c");
+            const showC  = (s === "c");
+
+            sceneGroups.a1.group.visible = showA1;
+            sceneGroups.a2.group.visible = showA2;
+            sceneGroups.a3.group.visible = showA3;
+            sceneGroups.b1.group.visible = showB1;
+            sceneGroups.b2.group.visible = showB2;
+            sceneGroups.c.group.visible  = showC;
+
+            // Animate active step elements progressively
+            if (s === "a1") {
+                sceneGroups.a1.arrowAB.setProgress(ease(p * 2.2));
+                sceneGroups.a1.arrowAC.setProgress(ease((p - 0.15) * 2.2));
+                sceneGroups.a1.arrowCross.setProgress(ease((p - 0.4) * 1.8));
+                sceneGroups.a1.raCrossAB.visible = p > 0.75;
+                sceneGroups.a1.raCrossAC.visible = p > 0.75;
+            }
+
+            if (s === "a2") {
+                sceneGroups.a2.arrowAD.setProgress(ease(p * 2.0));
+                const faceAlpha = ease((p - 0.25) * 1.6);
+                sceneGroups.a2.tetraFaces.children.forEach((m, idx) => {
+                    m.material.opacity = faceAlpha * (idx === 3 ? 0.30 : 0.24);
+                });
+            }
+
+            if (showA3) {
+                const prog = (s === "a3") ? ease(p * 1.4) : 1;
+                sceneGroups.a3.arrowDE.setProgress(prog);
+                sceneGroups.a3.pointE.visible = prog > 0.85;
+                sceneGroups.a3.raAtE1.visible = prog > 0.92;
+                sceneGroups.a3.aeLine.visible = (s === "a3") && prog > 0.85;
+            }
+
+            if (showB1) {
+                const prog = (s === "b1") ? ease(p * 1.5) : 1;
+                sceneGroups.b1.arrowDF.setProgress(prog);
+                sceneGroups.b1.pointF.visible = prog > 0.85;
+                sceneGroups.b1.raAtF_DF.visible = prog > 0.92;
+            }
+
+            if (showB2) {
+                const prog = (s === "b2") ? ease(p * 1.5) : 1;
+                sceneGroups.b2.arrowEF.setProgress(prog);
+                sceneGroups.b2.triDEF.material.opacity = 0.26 * prog;
+                sceneGroups.b2.raAtF_EF.visible = prog > 0.85;
+            }
+
+            if (showC) {
+                const prog = ease(p * 1.4);
+                sceneGroups.c.sectorTheta.setProgress(prog);
+                sceneGroups.c.triBCD.material.opacity = 0.24 * prog;
+            }
+
+            // Update label visibility
+            sceneLabels.forEach(lbl => {
+                if (lbl.id === "cross") lbl.visible = showA1 && p > 0.55;
+                else if (lbl.id === "E") lbl.visible = showA3 && (s !== "a3" || p > 0.7);
+                else if (lbl.id === "F") lbl.visible = showB1 && (s !== "b1" || p > 0.7);
+                else if (lbl.id === "theta") lbl.visible = showC && p > 0.55;
+                else lbl.visible = true;
+            });
+        }
+
+        /* ============================================================================
+         * 9. INTERACTIVE SLIDER FOR FINDING POINT F ON BC (PART b(i))
+         * ============================================================================ */
+        function updateSliderF(t) {
+            state.sliderT = t;
+            // Point P(t) = B + t * BC in standard math coordinates
+            const px = -1 + 8 * t;
+            const py = 3 - 4 * t;
+            const pz = -3 + 8 * t;
+
+            // Vector DP = P - D
+            const dpx = px - 3;
+            const dpy = py - (-2);
+            const dpz = pz - (-5);
+
+            // Dot product DP · BC = (-4+8t)(8) + (5-4t)(-4) + (2+8t)(8) = 144t - 36
+            const dotVal = 144 * t - 36;
+            const isPerp = Math.abs(t - 0.25) < 0.005;
+
+            // Update 3D interactive preview point/arrow
+            if (sceneGroups.b1 && state.step === "b1") {
+                const pThree = toThree([px, py, pz]);
+                const showCustom = !isPerp;
+                sceneGroups.b1.sliderPoint.visible = showCustom;
+                sceneGroups.b1.sliderArrow.visible = showCustom;
+                if (showCustom) {
+                    sceneGroups.b1.sliderPoint.position.copy(pThree);
+                    sceneGroups.b1.sliderArrow.updateEndpoints(P3.D, pThree);
+                }
+            }
+
+            // Update LaTeX readout box
+            const readout = document.getElementById("slider-readout");
+            const badge = isPerp
+                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">${state.lang === "en" ? "Perpendicular! (F found)" : "垂直！(找到垂足 F)"}</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${state.lang === "en" ? "Not perpendicular" : "未垂直"}</span>`;
+
+            readout.innerHTML = `
+                <div>
+                    $t = ${t.toFixed(2)}$, &nbsp;
+                    $\\overrightarrow{DP} \\cdot \\overrightarrow{BC} = ${dotVal.toFixed(1)}$
+                </div>
+                ${badge}
+            `;
+            renderMath(readout);
+        }
+
+        /* ============================================================================
+         * 10. MAIN RENDER LOOP (STARTED ON WINDOW.ONLOAD)
+         * ============================================================================ */
+        let lastTime = 0;
+
+        function animateLoop(timestamp = 0) {
+            requestAnimationFrame(animateLoop);
+
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+            lastTime = timestamp;
+
+            // Advance step animation
+            if (state.animating) {
+                state.animProgress += dt * 0.72;
+                if (state.animProgress >= 1) {
+                    state.animProgress = 1;
+                    state.animating = false;
+                }
+                applyStepAnimation(state.animProgress);
+            }
+
+            // Optional gentle auto-rotation
+            if (state.autoRotate && !orbit.isDragging) {
+                orbit.desiredTheta += dt * 0.35;
+            }
+
+            // Smoothly damp camera spherical coordinates
+            const damp = 1 - Math.exp(-dt * 7.5);
+            orbit.theta += (orbit.desiredTheta - orbit.theta) * damp;
+            orbit.phi += (orbit.desiredPhi - orbit.phi) * damp;
+            orbit.radius += (orbit.desiredRadius - orbit.radius) * damp;
+            orbit.target.lerp(orbit.desiredTarget, damp);
+
+            // Convert spherical to Cartesian camera position
+            const sinPhi = Math.sin(orbit.phi);
+            camera.position.set(
+                orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+                orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+                orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+            );
+            camera.lookAt(orbit.target);
+
+            renderer.render(scene, camera);
+            updateProjectedLabels();
+        }
+
+        /**
+         * Project 3D anchor points to 2D viewport pixel coordinates for sharp LaTeX labels.
+         */
+        function updateProjectedLabels() {
+            const container = document.getElementById("canvas-container");
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            const tempV = new THREE.Vector3();
+
+            sceneLabels.forEach(lbl => {
+                if (!lbl.visible) {
+                    lbl.el.style.opacity = "0";
+                    return;
+                }
+                tempV.copy(lbl.pos).project(camera);
+                if (tempV.z > 1) {
+                    lbl.el.style.opacity = "0";
+                    return;
+                }
+                const x = (tempV.x * 0.5 + 0.5) * w;
+                const y = (-tempV.y * 0.5 + 0.5) * h + lbl.offsetY;
+                lbl.el.style.opacity = "1";
+                lbl.el.style.left = `${x}px`;
+                lbl.el.style.top = `${y}px`;
+            });
+        }
+
+        /* ============================================================================
+         * 11. UI RENDERING & BILINGUAL SWITCHING
+         * ============================================================================ */
+        function updateAutoRotateButton() {
+            const dict = I18N[state.lang];
+            const btn = document.getElementById("btn-autorotate");
+            document.getElementById("autorotate-label").textContent = state.autoRotate ? dict.autoRotateOn : dict.autoRotateOff;
+            if (state.autoRotate) {
+                btn.classList.add("bg-emerald-600", "text-white", "border-emerald-500");
+                btn.classList.remove("bg-slate-800", "text-slate-300", "border-slate-700");
+            } else {
+                btn.classList.remove("bg-emerald-600", "text-white", "border-emerald-500");
+                btn.classList.add("bg-slate-800", "text-slate-300", "border-slate-700");
+            }
+        }
+
+        function updateTourButton() {
+            const dict = I18N[state.lang];
+            const btn = document.getElementById("btn-tour");
+            document.getElementById("tour-label").textContent = state.tourActive ? dict.tourStopLabel : dict.tourLabel;
+            if (state.tourActive) {
+                btn.classList.add("bg-rose-600", "text-white", "border-rose-500");
+                btn.classList.remove("bg-slate-800", "text-slate-200", "border-slate-700");
+            } else {
+                btn.classList.remove("bg-rose-600", "text-white", "border-rose-500");
+                btn.classList.add("bg-slate-800", "text-slate-200", "border-slate-700");
+            }
+        }
+
+        function toggleAutoTour() {
+            const order = ["overview", "a1", "a2", "a3", "b1", "b2", "c"];
+            if (state.tourActive) {
+                state.tourActive = false;
+                clearInterval(state.tourTimer);
+                updateTourButton();
+                return;
+            }
+            state.tourActive = true;
+            updateTourButton();
+
+            let idx = order.indexOf(state.step);
+            const advance = () => {
+                idx = (idx + 1) % order.length;
+                setStep(order[idx], true);
+            };
+            advance();
+            state.tourTimer = setInterval(advance, 4200);
+        }
+
+        function updateHUD() {
+            const info = I18N[state.lang].hud[state.step];
+            const hudEl = document.getElementById("scene-hud");
+            document.getElementById("hud-title").innerHTML = info.title;
+            document.getElementById("hud-desc").innerHTML = info.desc;
+            renderMath(hudEl);
+        }
+
+        function updateStepUIHighlights() {
+            // Highlight step tabs
+            document.querySelectorAll(".step-tab-btn").forEach(btn => {
+                const active = btn.dataset.step === state.step;
+                btn.className = active
+                    ? "step-tab-btn px-2 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm shadow-indigo-500/30 transition cursor-pointer"
+                    : "step-tab-btn px-2 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 transition cursor-pointer";
+            });
+
+            // Highlight matching solution card
+            document.querySelectorAll(".solution-card").forEach(card => {
+                const active = card.dataset.step === state.step;
+                if (active) {
+                    card.classList.add("ring-2", "ring-indigo-500", "border-indigo-300", "shadow-md");
+                    card.classList.remove("border-slate-200/90");
+                } else {
+                    card.classList.remove("ring-2", "ring-indigo-500", "border-indigo-300", "shadow-md");
+                    card.classList.add("border-slate-200/90");
+                }
+            });
+        }
+
+        function renderAllUI() {
+            const dict = I18N[state.lang];
+            document.documentElement.lang = state.lang === "zh" ? "zh-Hant" : "en";
+
+            // Static labels
+            document.getElementById("lang-btn-label").textContent = dict.langBtn;
+            document.getElementById("header-title").textContent = dict.headerTitle;
+            document.getElementById("header-subtitle").textContent = dict.headerSubtitle;
+            document.getElementById("stage-badge").textContent = dict.stageBadge;
+            document.getElementById("replay-label").textContent = dict.replayLabel;
+            document.getElementById("controls-hint").textContent = dict.controlsHint;
+            document.getElementById("step-tabs-label").textContent = dict.stepTabsLabel;
+            document.getElementById("camera-label").textContent = dict.cameraLabel;
+            document.getElementById("question-header").textContent = dict.questionHeader;
+            document.getElementById("total-marks-badge").textContent = dict.totalMarks;
+            document.getElementById("solutions-section-title").textContent = dict.solutionsSectionTitle;
+            document.getElementById("sync-hint").textContent = dict.syncHint;
+            document.getElementById("footer-text").textContent = dict.footerText;
+
+            // Camera buttons
+            document.querySelector('[data-cam="iso"]').textContent = dict.camIso;
+            document.querySelector('[data-cam="hinge"]').textContent = dict.camHinge;
+            document.querySelector('[data-cam="top"]').textContent = dict.camTop;
+
+            // Slider texts
+            document.getElementById("slider-title").innerHTML = dict.sliderTitle;
+            document.getElementById("btn-snap-f").innerHTML = dict.snapFBtn;
+
+            updateAutoRotateButton();
+            updateTourButton();
+
+            // Legend bar
+            const legendBar = document.getElementById("legend-bar");
+            legendBar.innerHTML = dict.legend.map(item => `
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${item.color}"></span>
+                    <span>${item.text}</span>
+                </span>
+            `).join("");
+
+            // Step buttons
+            const stepBtnsContainer = document.getElementById("step-buttons");
+            stepBtnsContainer.innerHTML = dict.stepTabs.map(tab => `
+                <button type="button" data-step="${tab.id}" class="step-tab-btn">${tab.short}</button>
+            `).join("");
+            stepBtnsContainer.querySelectorAll(".step-tab-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    if (state.tourActive) toggleAutoTour();
+                    setStep(btn.dataset.step, true);
+                });
+            });
+
+            // Question body
+            document.getElementById("question-body").innerHTML = dict.questionHTML;
+
+            // Accent color classes for solution badges
+            const accentMap = {
+                amber:   "bg-amber-100 text-amber-800 border-amber-200",
+                sky:     "bg-sky-100 text-sky-800 border-sky-200",
+                rose:    "bg-rose-100 text-rose-800 border-rose-200",
+                emerald: "bg-emerald-100 text-emerald-800 border-emerald-200",
+                purple:  "bg-purple-100 text-purple-800 border-purple-200",
+                indigo:  "bg-indigo-100 text-indigo-800 border-indigo-200"
+            };
+
+            // Solution cards
+            const solContainer = document.getElementById("solutions-container");
+            solContainer.innerHTML = dict.solutions.map(sol => `
+                <article data-step="${sol.id}"
+                    class="solution-card bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:border-indigo-300 transition-all duration-200 overflow-hidden cursor-pointer">
+                    <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold border ${accentMap[sol.accent]}">${sol.badge}</span>
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base">${sol.title}</h3>
+                        </div>
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+                            </svg>
+                            3D
+                        </span>
+                    </div>
+                    <div class="p-5 text-sm leading-relaxed text-slate-700 space-y-2">
+                        ${sol.body}
+                    </div>
+                </article>
+            `).join("");
+
+            solContainer.querySelectorAll(".solution-card").forEach(card => {
+                card.addEventListener("click", () => {
+                    if (state.tourActive) toggleAutoTour();
+                    setStep(card.dataset.step, true);
+                });
+            });
+
+            // Summary card
+            document.getElementById("summary-title").innerHTML = `
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                ${dict.summaryTitle}
+            `;
+            document.getElementById("summary-grid").innerHTML = dict.summaryItems.map(item => `
+                <div class="bg-white/10 rounded-xl px-3.5 py-2.5 border border-white/10 flex flex-col gap-0.5">
+                    <span class="text-[11px] font-bold text-indigo-300">${item.k}</span>
+                    <span class="text-white font-medium">${item.v}</span>
+                </div>
+            `).join("");
+
+            updateStepUIHighlights();
+            updateHUD();
+            if (state.step === "b1") {
+                updateSliderF(state.sliderT);
+            }
+
+            // Render all LaTeX formulas on the page
+            renderMath(document.body);
+        }
+
+        /* ============================================================================
+         * 12. BOOTSTRAP ON WINDOW LOAD
+         * ============================================================================ */
+        window.onload = function () {
+            try {
+                // Initialize 3D scene
+                initThreeScene();
+
+                // Populate UI and render LaTeX
+                renderAllUI();
+
+                // Re-render 3D label KaTeX now that deferred KaTeX script has loaded
+                sceneLabels.forEach(lbl => {
+                    lbl.el.innerHTML = renderInlineKaTeX(lbl.tex);
+                });
+
+                // Wire top & viewport controls
+                document.getElementById("lang-toggle-btn").addEventListener("click", () => {
+                    state.lang = state.lang === "en" ? "zh" : "en";
+                    renderAllUI();
+                });
+
+                document.getElementById("btn-replay").addEventListener("click", () => {
+                    state.animProgress = 0;
+                    state.animating = true;
+                });
+
+                document.getElementById("btn-tour").addEventListener("click", toggleAutoTour);
+
+                document.getElementById("btn-autorotate").addEventListener("click", () => {
+                    state.autoRotate = !state.autoRotate;
+                    updateAutoRotateButton();
+                });
+
+                document.querySelectorAll(".cam-preset-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        state.autoRotate = false;
+                        updateAutoRotateButton();
+                        setCameraPreset(btn.dataset.cam);
+                    });
+                });
+
+                const fSlider = document.getElementById("f-slider");
+                fSlider.addEventListener("input", (e) => {
+                    updateSliderF(parseFloat(e.target.value));
+                });
+
+                document.getElementById("btn-snap-f").addEventListener("click", () => {
+                    fSlider.value = "0.25";
+                    updateSliderF(0.25);
+                });
+
+                // Start at Overview step and launch the render loop
+                setStep("overview", true);
+                animateLoop();
+            } catch (err) {
+                console.error("Initialization error:", err);
+            }
+        };
+    </script>
+</body>
+</html>
